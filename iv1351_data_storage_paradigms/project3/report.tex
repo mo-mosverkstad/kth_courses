@@ -515,6 +515,75 @@ TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
 \label{sec:discussion}
 % The Discussion chapter of your report must include a relevant and extensive evaluation of your program. Suggested assessment criteria are found in ownload seminar3-assessment-criteria.pdf, you do not have to cover them all. These same criteria will also be used to grade your project report.
 
+\subsection{Naming conventions}
+
+The program follows the standard Java naming convention where class names are written in \texttt{PascalCase} while methods and variables in \texttt{camelCase} and constant in all upper case letters deliminated with underscores. The name of a DAO method is built from the operation and the operation functionality, such as \texttt{findAllocationsByCourseInstance}, \texttt{createPlannedActivity} and \texttt{updateCourseInstance}. The prepared statement are named after the function which uses the statement, with the suffix \texttt{Stmt}, such as \texttt{createAllocationStmt}.
+
+% TODO: fix these issues in the program
+% However, there are 3 places where the conventions are not followed. The field \texttt{ALLOCATION\_QUERY} in \texttt{TeachingActivityDAO} is named as a constant, but it is declared as \texttt{private final String} instead of \texttt{private static final String}, which means that one copy of the string exists for each DAO object. The field \texttt{findPolicyStmt} in \texttt{PolicyDAO} is declared \texttt{public}, while the equivalent fields in the other DAO classes are private, so a prepared statement is unnecessarily exposed outside its class. Additionally, the method \texttt{checkCourseInstanceNotNull} in the controller is named after its mechanism instead of its intent, where a name such as \texttt{requireExistingCourseInstance} would state what the method is for.
+
+\subsection{Placement of the transaction boundary}
+
+The transaction boundary is placed in the controller than in integration layer with DAOs. In the JDBC Bank example~\cite{tips2}, however, each DAO method commit its own statement. The reason is that in order to accomplish the operation \texttt{withdraw}, the DAO method \texttt{findAccountByAcctNo} had to be given a parameter \texttt{boolean lockExclusive}. This means that if \texttt{lockExclusive} is set to false, the method does not commit. Having a flag means that the decision is left to the caller. However, such flags does not only seem ambigious, using the same design in the course database would be wrong. If each DAO call committed, both the locking read before updating the number of students and the locking read before the allocation check would release their lock before the write happens, which eventually causes the lost update anomaly the lock is going to prevent.
+
+% A DAO can still roll back the failures that it sees itself, as the bank example does in its method \texttt{handleException}, since \texttt{connection.rollback()} discards whatever is open regardless of how many DAO calls contributed to the transaction. This is not done in this program for 2 reasons. The first reason is ownership, since the layer that decides that a transaction succeeded should also be the layer that decides that it failed. The second and more important reason is coverage. A DAO can only roll back the failures that pass through a DAO, while in \texttt{allocateTeacher} the failure usually comes from somewhere else, such as a missing course instance, a missing planned activity or the allocation rule in the model. None of them reaches a DAO, which means that a rollback inside the DAO could never be the whole solution and the controller would need its own rollback anyway.
+
+\subsection{Choice of row lock}
+
+
+
+\subsection{Isolation level and its limitations}
+
+
+
+\subsection{Unhandled concurrency cases}
+
+
+
+\subsection{Evaluation of the requirements}
+
+
+
+\subsection{Business logic in the integration layer}
+
+The Database access objects (DAO) methods only perform raw and dumb CRUD operations against the database, and the names are limited to the prefixes \texttt{find}, \texttt{create}, \texttt{update} and \texttt{delete}. The prefix \texttt{find} is used instead of \texttt{read}, which is inspired from the JDBC bank example, for instance \texttt{findAccountByAcctNo}.
+
+The DAO methods does not decide business logic. For instance, \texttt{findAllocationsByTeacherAndPeriod} returns the allocations of a teacher in a period, but it does not check the limit constraint compliance. Instead the operation is done by the the model entity \texttt{TeacherLoad}.
+
+However, the only deliberate exception is the condition that restricts operations to the current year, which is written in SQL statement instead of the model. The reason is that filtering a table by SQL is far more efficient that doing it in the application program.
+
+\subsection{Business logic in the view and controller layers}
+
+The View layer only reads a line from the user, splits it into a command with arguments and convert the arguments into correct types, some by parsing a \texttt{String} into an \texttt{int}, before feeding them into controller methods. The result of the controller method is printed out. It contains no business rule or logic, but only input validation, such as checking the number of arguments matching the command.
+
+The Controller layer handles each system operation and calls the corresponding functions in Model and Integration layers, but does not decide anything by itself. The allocation rule is decided by \texttt{TeacherLoad.canTakeAnotherInstance}, the new number of registered students is computed by \texttt{CourseInstance.increaseRegisteredStudents}, and the cost is computed by \texttt{TeachingCost}.
+
+Additionally, it could be argued that the exception messages which are built in \texttt{checkTeacherIsAvailable} in the controller belongs to View. The exception should instead store a number of fields that is necessary for describing the exception. When the exception reaches view, the different fields of the exception is extracted, where an error message is formatted. However, due to simpler design, the error message remains in the exception class definition.
+
+\subsection{Understandability of the code}
+
+The code is understandable in multiple ways. Each class and each method has only one single responsibility. Each method is kept as short as possible, ideally under 10 lines of code, but some may still exceed for more complex operations. Additionally, the SQL statements are written in Java text blocks instead of concatenated strings, which means that it resembles a SQL script. The columns of a result set are read by name instead of by index, so a change of the column order in a query cannot silently shift the values.
+
+However, the only part that is harder to read compared to the rest is the method \texttt{addTeachingActivity} which takes 6 arguments with 3 primitive numbers.
+
+\subsection{Avoiding duplicated code}
+
+Duplicated code is avoided as much as possible.
+
+First of all, the superclass \texttt{AbstractDAO} holds the preparation of the statements, the closing method of a result set and the wrapping of a \texttt{SQLException}, so no DAO class repeats any of them.
+
+Second, the 2 reads of a course instance, with and without the locking clause, share the constant \texttt{COURSE\_INSTANCE\_QUERY}, where the locking variant only differ with the suffix \texttt{FOR NO KEY UPDATE OF course\_instance}. 
+
+Third, the private methods \texttt{findCourseInstance}, \texttt{findHours} and \texttt{readAllocation} are called with different prepared statements, which means that the handling of a result set is written once for each \texttt{ResultSet} shape instead of once for each statement.
+
+However, some less obvious duplication still can be spotted in the program. The translation from a business key into a surrogate key, such as \texttt{(SELECT employee.id FROM employee WHERE employee.employment\_id = ?)}, is repeated in every statement that needs it. Additionally, the 2 catch blocks that roll back the transaction are repeated in each controller method, wiht the only difference of exception message. These could be removed, especially the latter one, but at the cost of code harder to follow.
+
+\subsection{Enforcing the allocation rule twice}
+
+The allocation rule is enforced both in the model and by a trigger, which means that it exists in 2 places and can drift apart. This redundancy is accepted on purpose. The program needs its own check, so that it can refuse the operation with a readable message that names the teacher, the current number of course instances and the limit, instead of showing a raw SQL error that comes from a trigger. The trigger is needed because the database must not depend on every client performing the check, and because a forgotten check in a future operation would otherwise corrupt the data instead of only failing.
+
+The 2 mechanisms are not interchangeable, and it would also be a mistake to assume that the trigger makes the lock unnecessary. The trigger catches a forgotten check, but it does not catch a race condition, since both concurrent transactions see a database where the rule still holds.
+
 % \section{Comments About the Course}
 
 % \textbf{This section is optional, but please at least write approximately how much time you spent on the assignment}, including lectures, labs, tutorials and seminars. This is of great help for course evaluation.
