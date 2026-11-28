@@ -44,7 +44,7 @@
 }
 
 % *** style added together with the filled-in sections ***
-\lstdefinestyle{Java}{
+\lstdefinestyle{java}{
   language=Java,
   basicstyle=\ttfamily\footnotesize,
   keywordstyle=\color{blue!70!black}\bfseries,
@@ -263,6 +263,253 @@ Each operation is verified against the database as soon as it compiled, by runni
 \label{sec:result}
 % In the Result chapter of your report, briefly explain the program and in particular explain ACID transaction handling. Include links to your git repository, and make sure the repository is public. Also include a printout of a sample run. The git repository must also contain the scripts that create the database and insert data. It shall be possible to test your solution by executing first the script that creates the database, then the script that inserts data, and finally execute your program.
 
+The result of the project consists of a database access program for course database and 4 additional helper SQL queries. The full database access program and SQL queries are stored in the Git repository \url{https://gits-15.sys.kth.se/IV1351-2026-Projects/IV1351-2026-Group-36/tree/main/Task3}.
+
+The repository folder is divided into 2 parts. The folder \texttt{courseDB} contains the program for accessing the database and the folder \texttt{sql\_scripts} contains the equivalent queries for each operation.
+
+\subsection{Program structure}
+
+The program structure is divided into 6 package layers, each with its intended responsibility: View, Controller, Model, Integration, DTO, and Startup. Though DTO and Startup cannot be considered as layers, both of them still requires each package for collecting the modules. In DTO packages, all DTO classes are collected together, while the logic for bootstrapping the program is located in Startup.
+
+\begin{lstlisting}[style=java]
+package se.kth.iv1351.integration;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import se.kth.iv1351.dto.AllocationDTO;
+
+public final class TeachingActivityDAO extends AbstractDAO {
+    private PreparedStatement findAllocationsByTeacherAndPeriodStmt;
+        public TeachingActivityDAO(DatabaseConnection databaseConnection) throws CourseDBException {
+        super(databaseConnection);
+    }
+
+    public List<AllocationDTO> findAllocationsByTeacherAndPeriod(int employmentId, int academicYear, String periodName) throws CourseDBException {
+        String failureMsg = "Could not read the allocations of the employee: " + employmentId;
+        ResultSet result = null;
+        try {
+            findAllocationsByTeacherAndPeriodStmt.setInt(1, employmentId);
+            findAllocationsByTeacherAndPeriodStmt.setInt(2, academicYear);
+            findAllocationsByTeacherAndPeriodStmt.setString(3, periodName);
+            result = findAllocationsByTeacherAndPeriodStmt.executeQuery();
+            return readAllocation(result);
+        }
+        catch (SQLException sqlException){
+            throw new CourseDBException(failureMsg, sqlException);
+        }
+        finally{
+            closeResultSet(failureMsg, result);
+        }
+    }
+
+    protected void prepareStatements() throws SQLException{
+        Connection connection = databaseConnection.getConnection();
+        findAllocationsByTeacherAndPeriodStmt = connection.prepareStatement(ALLOCATION_QUERY + """
+            WHERE employee.employment_id = ?
+            AND academic_period.academic_year = ?
+            AND period.period_name = ?
+            ORDER BY course_instance.instance_id, teaching_activity.activity_name
+        """);
+    }
+}
+\end{lstlisting}
+
+In terms of database connection logic, no SQL and no JDBC type exists outside \texttt{integration} package. In the listing above, the method \texttt{findAllocationsByTeacherAndPeriod} finds all the allocations by a given teacher and a specified academic period. It uses the prepared statement \texttt{findAllocationsByTeacherAndPeriodStmt}, which is defined in the protected method \texttt{prepareStatements}.
+
+\begin{lstlisting}[style=java]
+package se.kth.iv1351.integration;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+public abstract class AbstractDAO {
+    protected final DatabaseConnection databaseConnection;
+
+    public AbstractDAO(DatabaseConnection databaseConnection) throws CourseDBException{
+        this.databaseConnection = databaseConnection;
+        try{
+            prepareStatements();
+        }
+        catch (SQLException sqlException){
+            throw new CourseDBException("Could not prepare the statements of "
+                                        + getClass().getSimpleName(), sqlException);
+        }
+    }
+
+    protected void closeResultSet(String failureMsg, ResultSet result) throws CourseDBException {
+        if (result == null) {
+            return;
+        }
+        try {
+            result.close();
+        } catch (Exception exception) {
+            throw new CourseDBException(failureMsg + " Could not close result set.", exception);
+        }
+    }
+
+    abstract protected void prepareStatements() throws SQLException;
+}
+\end{lstlisting}
+
+The actual logic is defined in the abstract superclass \texttt{AbstractDAO}. It contains the constructor which calls the abstract method \texttt{prepareStatements} to define the prepared statement, before they are used. Also, it contains another protected function \texttt{closeResultSet} that closes \texttt{ResultSet} after use, which is encapsulated as a internal helper function.
+
+\subsection{Database constraints in program}
+
+There are 3 database constraints that are considered here.
+
+The first one is the allocation rule, which states that a teacher cannot be involved in more than 4 course instances in a particular period. This is enforced in the Model layer. The limit itself is not a constant in the program, since it is read from the \texttt{policy} table by \texttt{PolicyDAO}. In this case, the limit can be changed without recompiling the program.
+
+The DAO method in \texttt{TeachingActivityDAO} returns the course instances that the teacher already occupies in the period, and the model entity \texttt{TeacherLoad} decides whether another one is allowed. The method returns a list of course instances which the teacher is already allocated in instead of a count of these. The reason is that a teacher that is already involved in the target course instance can be allocated to a further activity inside the same instance without changing the number of instances. The rule concerns therefore whether the target instance is already among the occupied ones, or whether there is room for one more, which requires the whole set.
+
+It is worth noticing that the same rule is also enforced by a trigger created in project task 1, which means that it is checked twice. The reason for this redundancy is given in Chapter~\ref{sec:discussion}.
+
+Additionally, the constraint which ensures all operations handled in the current year is enforced in SQL with the condition
+\begin{lstlisting}[style=SQL]
+AND academic_period.academic_year = EXTRACT(YEAR FROM CURRENT_DATE)
+\end{lstlisting}
+in the course instance query. This means that a course instance from another year simpy cannot be found, and the operation fails with an error message that the course instance cannot be found. This avoids modifying old course instances that are already finalized and must not be updated.
+
+Another constraint concerns referential integrity which is left to the database. The program itself doesn't implement them. For instance, a failing insert causes a \texttt{SQLException}, which the DAO wraps into a \texttt{CourseDBException}, before the controller rolls back the transaction and reports a message to the user.
+
+\subsection{ACID transaction handling}
+
+When the connection is opened and established in \texttt{DatabaseConnection}, the autocommit is turned off. Ths prevents one statement being an implicit transaction that commits before another one is executed.
+
+In terms of atomicity, the controller is the only layer that starts, ends and rollback a transaction. Each system operation commits if the operation succeeds, otherwise, it rolls back on every failure path. The following pattern can be observed in the controller system operation:
+
+\begin{lstlisting}[style=java]
+try {
+    ...                            // the DAO calls of the operation
+    dbConnection.commit();
+    return result;
+} catch (RejectedException | CourseException known) {
+    rollback(known);
+    throw known;                   // the message is already precise
+} catch (Exception exception) {
+    rollback(exception);
+    throw new CourseException(failureMsg, exception);
+}
+\end{lstlisting}
+
+The first catch block catches a failure which the program itself detects, such as a refused allocation or a missing course instance. This failure reaches the user with its own message instead of a generic one. The seconds catch block guarentees that no exception can be thrown without ending the transaction. Additionally, the rollback itself may also fail and is wrapped in a private helper method:
+
+\begin{lstlisting}[style=java]
+private void rollback(Exception originalFailure) {
+    try {
+        dbConnection.rollback();
+    } catch (DatabaseConnectionException rollbackFailure) {
+        originalFailure.addSuppressed(rollbackFailure);
+    }
+}
+\end{lstlisting}
+
+In this case, a failing rollback cannot replace the original failure, which would otherwise hide the reason why the operation failed.
+
+Additionally, it should also be noticed that the read-only operations are also committed. By turning off autocommit, a transaction is open from the first statement, and need to be terminated somewhere when the system operation is done. The same applies to rollback, since after a failed statement PostgreSQL refuses every further statement in the same transaction with the error \texttt{current transaction is aborted, commands ignored until end of transaction block}. Without rollback, the connection would be unusable for the rest of the session.
+
+In terms of consistency, the constraints and triggers in the database define the consistency rules. On the other hand, the program itself doesn't affect the consistency. Since a transaction either commits or rolls back entirely, no operation can leave the database with an incorrect state, such as a teacher allocated in 5 course instances.
+
+In terms of isolation, some operation has the read-modify-write transaction pattern which can cause lost update when two transaction interfere with each other. For instance, increasing the number of registered students is a locking read followed by an update. This applies the same for allocating a teacher and adding a new teaching activity.
+
+There are 2 locking reads in the program, both using \texttt{FOR NO KEY UPDATE} instead of \texttt{FOR UPDATE}:
+
+The first one locks a row in the table \texttt{course\_instance}:
+
+\begin{lstlisting}[style=SQL]
+SELECT ... FROM course_instance
+INNER JOIN ... WHERE course_instance.instance_id = ?
+  AND academic_period.academic_year = EXTRACT(YEAR FROM CURRENT_DATE)
+FOR NO KEY UPDATE OF course_instance
+\end{lstlisting}
+
+The second one locks a row in the \texttt{employee} table before the allocation rule is checked:
+
+\begin{lstlisting}[style=SQL]
+SELECT employee.employment_id, person.first_name, person.last_name,
+       job_title.job_title_name
+FROM employee
+INNER JOIN person ON person.id = employee.person_id
+INNER JOIN job_title ON job_title.id = employee.job_title_id
+WHERE employee.employment_id = ?
+FOR NO KEY UPDATE OF employee
+\end{lstlisting}
+
+The \texttt{OF} clause is necessary in both statements, otherwise a locking clause will lock the matching row in every table of the join. The same row in other tables are shared by many other course instance, and will lock unrelated rows.
+
+In terms of the second lock, the particular row that is locked in the table \texttt{employee} never updates. Since allocation decision is based on rows in \texttt{teaching\_allocation} that doesn't exist yet in the system operation that allocates teacher, a row lock cannot be used. The employee row is therefore used as the row to serialize on, since it is the only row that every allocation of that teacher has in common. In this case, 2 concurrent allocations for the same teacher queue up, while allocations for different teachers do not interfere with each other.
+
+In terms of durability, it is handled by PostgreSQL using the write-ahead log and requires nothing from the program except committing.
+
+\subsection{Sample run printout}
+
+The sample run printout can be shown below, which cover all 4 required operations. 
+
+By typing help command, the different commands are listed as below as a small and simple manual page.
+\begin{lstlisting}[style=output,caption={Help command},label={lst:help}]
+> help
+cost
+addstudents
+alloc
+dealloc
+newactivity
+listalloc
+help
+quit
+\end{lstlisting}
+
+To check the planned and actual cost of a course instance \texttt{2026-50000011}, which is IX1500 Discrete Mathematics given in academic period P1 in 2026, the command \texttt{cost <course\_instance\_code>} can be typed. The printout shows that the planned cost is 205 KSEK, while the actual cost is 165 KSEK. Adding 100 registered students more raises the planned cost to 234 KSEK, while the actual cost stays unchanged. This is expected since the number of students affects the planned hours of examination and administration activities, while the actual teaching allocation stays put.
+
+\begin{lstlisting}[style=output,caption={cost and addstudents commands},label={lst:cost}]
+> cost 2026-50000011
+TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
+                plannedCostKSEK=205, actualCostKSEK=165]
+
+> addstudents 2026-50000011 100
+registered students updated
+
+> cost 2026-50000011
+TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
+                plannedCostKSEK=234, actualCostKSEK=165]
+\end{lstlisting}
+
+The command \texttt{alloc <employmentId> <teaching\_activity\_name> <hours>} allocates a teacher, given a specific employment id, a teaching activity name and a number of hours. In the example, the employee Mallory Terrell with employment id 500018 is allocated into the lecture activity with 10 allocated hours. A deallocation is also shown below, where the parameter number of hours is omitted. Additionally, an allocation that violates 4 course instance constraint is refused with an error message. These runs can be shown in the listing below.
+
+\begin{lstlisting}[style=output,caption={alloc and dealloc commands},label={lst:alloc}]
+> alloc 500018 2026-50000011 Lecture 10
+[AllocationDTO[employmentId=500004, teacherName=Abel Good,
+  instanceId=2026-50000011, courseCode=IX1500, activityName=Seminar,
+  allocationHours=28], [...],
+ AllocationDTO[employmentId=500018, teacherName=Mallory Terrell,
+  instanceId=2026-50000011, courseCode=IX1500, activityName=Lecture,
+  allocationHours=10]]
+
+> dealloc 500018 2026-50000011 Lecture
+[AllocationDTO[employmentId=500004, teacherName=Abel Good, [...]
+ AllocationDTO[employmentId=500003, teacherName=Hilda Crawford,
+  instanceId=2026-50000011, courseCode=IX1500, activityName=Tutorial,
+  allocationHours=45]]]
+
+> alloc 500001 2026-50000151 Lecture 20
+refused: The teacher Alexander Faulkner is already involved in 4 course
+instances in P1 2026, which is the maximum of 4
+\end{lstlisting}
+
+Finally, the Exercise activity is created with a multiplication factor of 1.2, planned with 20 hours in the course instance and allocated 15 hours to the teacher 500018. After this operation, the cost has risen to 242 and 171 KSEK and the new activity appears in the allocation list.
+
+\begin{lstlisting}[style=output,caption={newactivity command},label={lst:newactivity}]
+> newactivity Exercise 1.2 2026-50000011 20 500018 15
+[AllocationDTO[employmentId=500004, teacherName=Abel Good, [...]
+ AllocationDTO[employmentId=500018, teacherName=Mallory Terrell,
+  instanceId=2026-50000011, courseCode=IX1500, activityName=Exercise,
+  allocationHours=15]]]
+
+> cost 2026-50000011
+TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
+                plannedCostKSEK=242, actualCostKSEK=171]
+\end{lstlisting}
 
 \section{Discussion}
 \label{sec:discussion}
