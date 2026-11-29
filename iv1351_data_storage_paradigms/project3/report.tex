@@ -522,27 +522,31 @@ The program follows the standard Java naming convention where class names are wr
 % TODO: fix these issues in the program
 % However, there are 3 places where the conventions are not followed. The field \texttt{ALLOCATION\_QUERY} in \texttt{TeachingActivityDAO} is named as a constant, but it is declared as \texttt{private final String} instead of \texttt{private static final String}, which means that one copy of the string exists for each DAO object. The field \texttt{findPolicyStmt} in \texttt{PolicyDAO} is declared \texttt{public}, while the equivalent fields in the other DAO classes are private, so a prepared statement is unnecessarily exposed outside its class. Additionally, the method \texttt{checkCourseInstanceNotNull} in the controller is named after its mechanism instead of its intent, where a name such as \texttt{requireExistingCourseInstance} would state what the method is for.
 
-\subsection{Placement of the transaction boundary}
+\subsection{Transaction boundaries}
 
 The transaction boundary is placed in the controller than in integration layer with DAOs. In the JDBC Bank example~\cite{tips2}, however, each DAO method commit its own statement. The reason is that in order to accomplish the operation \texttt{withdraw}, the DAO method \texttt{findAccountByAcctNo} had to be given a parameter \texttt{boolean lockExclusive}. This means that if \texttt{lockExclusive} is set to false, the method does not commit. Having a flag means that the decision is left to the caller. However, such flags does not only seem ambigious, using the same design in the course database would be wrong. If each DAO call committed, both the locking read before updating the number of students and the locking read before the allocation check would release their lock before the write happens, which eventually causes the lost update anomaly the lock is going to prevent.
 
 % A DAO can still roll back the failures that it sees itself, as the bank example does in its method \texttt{handleException}, since \texttt{connection.rollback()} discards whatever is open regardless of how many DAO calls contributed to the transaction. This is not done in this program for 2 reasons. The first reason is ownership, since the layer that decides that a transaction succeeded should also be the layer that decides that it failed. The second and more important reason is coverage. A DAO can only roll back the failures that pass through a DAO, while in \texttt{allocateTeacher} the failure usually comes from somewhere else, such as a missing course instance, a missing planned activity or the allocation rule in the model. None of them reaches a DAO, which means that a rollback inside the DAO could never be the whole solution and the controller would need its own rollback anyway.
 
-\subsection{Choice of row lock}
+\subsection{Row lock using \texttt{SELECT ... FOR UPDATE}}
+% Is SELECT FOR UPDATE used in SQL statements participating in a transaction which reads a value from the database, calculates an update of the value, and stores the updated value in the database?
 
+For locking rows of a table, \texttt{SELECT ... FOR NO KEY UPDATE ON <table\_name>} is used. Locking a row of a table can avoid other transactions from reading or writing the same row. In the application, the clause \texttt{FOR NO KEY UPDATE} is chosen instead of \texttt{FOR UPDATE} in both locking reads. Even though both of them fulfill the locking functionality and prevent the lost update, \texttt{FOR UPDATE} acquires a stronger row-level lock than \texttt{FOR NO KEY UPDATE}. In particular, \texttt{FOR UPDATE} conflicts with \texttt{FOR KEY SHARE} locks, which are commonly acquired during foreign key checks. In contrast, \texttt{FOR NO KEY UPDATE} is compatible with \texttt{FOR KEY SHARE}, allowing concurrent transactions to insert rows referencing the locked row, assuming that its key values are not modified.
 
+Since the program inserts a \texttt{planned\_activity} into a course instance after adding a new teaching activity, a stronger lock would mean that one transaction that modifies the number of registered student blocks another transaction that adds another teaching activity to the same course instance, which doesn't produce any benefit.
 
-\subsection{Isolation level and its limitations}
-
-
-
-\subsection{Unhandled concurrency cases}
-
-
+Additionally, locks has also its limitations. For instance, a lock cannot prevent other sessions from reading the locked row. Additionally, a plain separate \texttt{SELECT} statement can still read the locked row and return the old value, since teh multiversion concurrency control (MVCC) in PostgreSQL allows a transaction to see the last committed version of a row.
 
 \subsection{Evaluation of the requirements}
+% Does the program meet all requirements mentioned in the task for computing teaching cost, updating instance, alloacting deallocating teaching loads and adding a new teaching activity.
 
+All 4 required operations are implemented and executed against the database with the data from scaled up database in Project Task 2. The autocommit is turned off and the controller commits when an operation has succeeded or rollbacks if any statement fails. The locks are placed in read statement whenever a read-modify-write pattern is found, in order to avoid lost-update anomaly. 
 
+Additionally, the 4 course instance policy is also enforced in the program. By having an another check in the program, if the number of allocated course instances to a teacher in a particular academic period is going to exceed 4, the operation is failed with an exception message.
+
+% The refusal case that is required by the third operation is demonstrated, and the Exercise activity that is required by the fourth operation is created, planned and allocated within one single transaction.
+
+% However, the confidence in the transaction handling does not come from the fact that the program runs without any error, since a missing rollback is invisible as long as nothing fails. Instead, it comes from the opposite experiment. In an earlier version of the program, 4 of the 7 controller methods caught their exceptions without rolling back. Giving such a command an invalid argument left the transaction aborted but still open, and every following command in the same session then failed with the error \texttt{current transaction is aborted, commands ignored until end of transaction block} until the program was restarted. This symptom is what the final version is tested against, which is also the reason why the 2 last commands of the sample run are a failing command followed by a working one.***
 
 \subsection{Business logic in the integration layer}
 
