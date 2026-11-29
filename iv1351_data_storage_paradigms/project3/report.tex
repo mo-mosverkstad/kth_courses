@@ -43,7 +43,6 @@
   showstringspaces=false
 }
 
-% *** style added together with the filled-in sections ***
 \lstdefinestyle{java}{
   language=Java,
   basicstyle=\ttfamily\footnotesize,
@@ -270,6 +269,8 @@ The repository folder is divided into 2 parts. The folder \texttt{courseDB} cont
 \subsection{Program structure}
 
 The program structure is divided into 6 package layers, each with its intended responsibility: View, Controller, Model, Integration, DTO, and Startup. Though DTO and Startup cannot be considered as layers, both of them still requires each package for collecting the modules. In DTO packages, all DTO classes are collected together, while the logic for bootstrapping the program is located in Startup.
+
+Additionally, the database is populated by the database create and insertion scripts from the Project Task 2 (\texttt{project2\\build\_scripts}). Since the database from Project Task 2 is a superset of Project Task 1, it contains multiple recognizable entities such as non-generic courses of Discrete Mathematics, Data Storage Paradigms, and Object Oriented Design, as well as non-generic names such as Mallory Terrell, instead of a long serial number with a \texttt{course} prefix/suffix. This makes it simpler for manual correctness evaluation.
 
 \begin{lstlisting}[style=java]
 package se.kth.iv1351.integration;
@@ -511,6 +512,8 @@ TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
                 plannedCostKSEK=242, actualCostKSEK=171]
 \end{lstlisting}
 
+The \texttt{newactivity <teaching\_activity\_name> <multiplication\_factor> <course\_instance\_id> <planned\_hours> <employment\_id> <allocated\_hours>} command can add another teaching activity. The teaching activity name and multiplication factor are specified for the new teaching activity. Additionally, parameters, such as course instance id can also be specified, meaning that the activity is automatically added to the specified teaching activity. 
+
 \section{Discussion}
 \label{sec:discussion}
 % The Discussion chapter of your report must include a relevant and extensive evaluation of your program. Suggested assessment criteria are found in ownload seminar3-assessment-criteria.pdf, you do not have to cover them all. These same criteria will also be used to grade your project report.
@@ -546,9 +549,9 @@ Additionally, the 4 course instance policy is also enforced in the program. By h
 
 % The refusal case that is required by the third operation is demonstrated, and the Exercise activity that is required by the fourth operation is created, planned and allocated within one single transaction.
 
-% However, the confidence in the transaction handling does not come from the fact that the program runs without any error, since a missing rollback is invisible as long as nothing fails. Instead, it comes from the opposite experiment. In an earlier version of the program, 4 of the 7 controller methods caught their exceptions without rolling back. Giving such a command an invalid argument left the transaction aborted but still open, and every following command in the same session then failed with the error \texttt{current transaction is aborted, commands ignored until end of transaction block} until the program was restarted. This symptom is what the final version is tested against, which is also the reason why the 2 last commands of the sample run are a failing command followed by a working one.***
+% However, the confidence in the transaction handling does not come from the fact that the program runs without any error, since a missing rollback is invisible as long as nothing fails. Instead, it comes from the opposite experiment. In an earlier version of the program, 4 of the 7 controller methods caught their exceptions without rolling back. Giving such a command an invalid argument left the transaction aborted but still open, and every following command in the same session then failed with the error \texttt{current transaction is aborted, commands ignored until end of transaction block} until the program was restarted. This symptom is what the final version is tested against, which is also the reason why the 2 last commands of the sample run are a failing command followed by a working one.
 
-\subsection{Business logic in the integration layer}
+\subsection{No business logic in integration layer}
 
 The Database access objects (DAO) methods only perform raw and dumb CRUD operations against the database, and the names are limited to the prefixes \texttt{find}, \texttt{create}, \texttt{update} and \texttt{delete}. The prefix \texttt{find} is used instead of \texttt{read}, which is inspired from the JDBC bank example, for instance \texttt{findAccountByAcctNo}.
 
@@ -556,13 +559,16 @@ The DAO methods does not decide business logic. For instance, \texttt{findAlloca
 
 However, the only deliberate exception is the condition that restricts operations to the current year, which is written in SQL statement instead of the model. The reason is that filtering a table by SQL is far more efficient that doing it in the application program.
 
-\subsection{Business logic in the view and controller layers}
+\subsection{Responsibility of different layers}
+% Are also the view and controller layers completely without business logic?
 
 The View layer only reads a line from the user, splits it into a command with arguments and convert the arguments into correct types, some by parsing a \texttt{String} into an \texttt{int}, before feeding them into controller methods. The result of the controller method is printed out. It contains no business rule or logic, but only input validation, such as checking the number of arguments matching the command.
 
 The Controller layer handles each system operation and calls the corresponding functions in Model and Integration layers, but does not decide anything by itself. The allocation rule is decided by \texttt{TeacherLoad.canTakeAnotherInstance}, the new number of registered students is computed by \texttt{CourseInstance.increaseRegisteredStudents}, and the cost is computed by \texttt{TeachingCost}.
 
-Additionally, it could be argued that the exception messages which are built in \texttt{checkTeacherIsAvailable} in the controller belongs to View. The exception should instead store a number of fields that is necessary for describing the exception. When the exception reaches view, the different fields of the exception is extracted, where an error message is formatted. However, due to simpler design, the error message remains in the exception class definition.
+Additionally, neither controller nor model contain view code, input or output. All view-related user-facing interface are left exclusively for the View layer, without traces of them in Controller and Model, which are dedicated for handling buisness logic.
+
+Furthermore, it could be argued that the exception messages which are built in \texttt{checkTeacherIsAvailable} in the controller belongs to View. The exception should instead store a number of fields that is necessary for describing the exception. When the exception reaches view, the different fields of the exception is extracted, where an error message is formatted. However, due to simpler design, the error message remains in the exception class definition.
 
 \subsection{Understandability of the code}
 
@@ -618,7 +624,6 @@ Leif Lindbäck and the IV1351 teaching staff.
 \textit{Project: Course Layout and Teaching Load Allocations}.
 Course page, Data Storage Paradigms IV1351, KTH, HT26.
 
-% *** the three entries below were updated from the task 2 to the task 3 documents ***
 \bibitem{task2}
 \textit{Project Task 3, Programmatic Access to the Database}.
 Course page, Data Storage Paradigms IV1351, KTH, HT26.
