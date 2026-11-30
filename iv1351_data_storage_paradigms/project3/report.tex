@@ -126,7 +126,7 @@ It is furthermore declared that the solution below is a contribution by the proj
 
 This report presents the programmatic access of database which was designed in both project task 1 and 2. The database stores courses, course layout versions, course instances, planned teaching activities, employees and their teaching allocations at a university. The program is a part of course layout and teaching allocation's web site, which has certain functionalities of computing the teaching cost of a course isntance, modifying a course instance, allocate, deallocate teaching loads and adding teaching activities.
 
-The database schema from project task 1 and 2 remains unchanged, since developing a database connection program doesn't need altering the underlying database. The database program is written in Java and connects to the database through JDBC. The program is divided into layers, following the layered MVC structure, where each responsibility, such as SQL scripts, business logic and user-facing interface, only stays in its dedicated layer. Additionally, the database program also handles transaction handling, by explicitly declaring beginning and end of a transaction, as well as rollbacks if failed and locking a table row using \texttt{FOR UPDATE} or \texttt{FOR NO KEY UPDATE <table\_name>}.
+The database schema from project task 1 and 2 remains unchanged, since developing a database connection program doesn't need altering the underlying database. The database program is written in Java and connects to the database through JDBC. The program is divided into layers, following the layered MVC structure, where each responsibility, such as SQL scripts, business logic and user-facing interface, only stays in its dedicated layer. Additionally, the database program also handles transaction handling, by explicitly declaring beginning and end of a transaction, as well as rollbacks if failed and locking a table row using \texttt{FOR UPDATE} or \texttt{FOR NO KEY UPDATE OF <table\_name>}.
 
 \subsection{Requirements of project task 3}
 \label{sec:requirements}
@@ -262,15 +262,15 @@ Each operation is verified against the database as soon as it compiled, by runni
 \label{sec:result}
 % In the Result chapter of your report, briefly explain the program and in particular explain ACID transaction handling. Include links to your git repository, and make sure the repository is public. Also include a printout of a sample run. The git repository must also contain the scripts that create the database and insert data. It shall be possible to test your solution by executing first the script that creates the database, then the script that inserts data, and finally execute your program.
 
-The result of the project consists of a database access program for course database and 4 additional helper SQL queries. The full database access program and SQL queries are stored in the Git repository \url{https://gits-15.sys.kth.se/IV1351-2026-Projects/IV1351-2026-Group-36/tree/main/Task3}.
+The result of the project consists of a database access program for course database and 5 additional helper SQL queries. The full database access program and SQL queries are stored in the Git repository \url{https://gits-15.sys.kth.se/IV1351-2026-Projects/IV1351-2026-Group-36/tree/main/Task3}.
 
-The repository folder is divided into 2 parts. The folder \texttt{courseDB} contains the program for accessing the database and the folder \texttt{sql\_scripts} contains the equivalent queries for each operation.
+The repository folder is divided into 2 parts. The folder \texttt{courseDb} contains the program for accessing the database and the folder \texttt{sql\_scripts} contains the equivalent queries for each operation.
 
 \subsection{Program structure}
 
-The program structure is divided into 6 package layers, each with its intended responsibility: View, Controller, Model, Integration, DTO, and Startup. Though DTO and Startup cannot be considered as layers, both of them still requires each package for collecting the modules. In DTO packages, all DTO classes are collected together, while the logic for bootstrapping the program is located in Startup.
+The program structure is divided into 7 packages, each with its intended responsibility: View, Controller, Model, Integration, DTO, Startup and Config. Though DTO, Startup and Config cannot be considered as layers, each of them still requires a package for collecting the modules. In DTO packages, all DTO classes are collected together, while the logic for bootstrapping the program is located in Startup and the database name, user and password in Config.
 
-Additionally, the database is populated by the database create and insertion scripts from the Project Task 2 (\texttt{project2\\build\_scripts}). Since the database from Project Task 2 is a superset of Project Task 1, it contains multiple recognizable entities such as non-generic courses of Discrete Mathematics, Data Storage Paradigms, and Object Oriented Design, as well as non-generic names such as Mallory Terrell, instead of a long serial number with a \texttt{course} prefix/suffix. This makes it simpler for manual correctness evaluation.
+Additionally, the database is populated by the database create and insertion scripts from the Project Task 2 (\texttt{project2/build\_scripts}). This includes files \texttt{logical-physical-postgresql.sql} that builds the tables, \texttt{db-insertion-postgresql.sql} that populates the database tables and the trigger script \texttt{trigger-postgresql.sql} enforcing allocation rule constraint. Since the database from Project Task 2 is a superset of Project Task 1, it contains multiple recognizable entities such as non-generic courses of Discrete Mathematics, Data Storage Paradigms, and Object Oriented Design, as well as non-generic names such as Mallory Terrell, instead of a long serial number with a \texttt{course} prefix/suffix. This makes it simpler for manual correctness evaluation.
 
 \begin{lstlisting}[style=java]
 package se.kth.iv1351.integration;
@@ -463,6 +463,8 @@ quit
 
 To check the planned and actual cost of a course instance \texttt{2026-50000011}, which is IX1500 Discrete Mathematics given in academic period P1 in 2026, the command \texttt{cost <course\_instance\_code>} can be typed. The printout shows that the planned cost is 205 KSEK, while the actual cost is 165 KSEK. Adding 100 registered students more raises the planned cost to 234 KSEK, while the actual cost stays unchanged. This is expected since the number of students affects the planned hours of examination and administration activities, while the actual teaching allocation stays put.
 
+Both costs are calculated from the hours and the average salary of a teacher. The DAO reads the latest salary of each employee and takes the average of them, instead of an average over all rows in \texttt{employee\_salary}, which would weigh an employee with many salary changes more heavily. The model entity \texttt{TeachingCost} then divides the average monthly salary by an assumed 160 working hours per month, before multiplying the hourly cost with the hours. The assumption of 160 working hours per month must be stated, since it scales every cost figure in this report.
+
 \begin{lstlisting}[style=output,caption={cost and addstudents commands},label={lst:cost}]
 > cost 2026-50000011
 TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
@@ -512,7 +514,7 @@ TeachingCostDTO[courseCode=IX1500, instanceId=2026-50000011, periodName=P1,
                 plannedCostKSEK=242, actualCostKSEK=171]
 \end{lstlisting}
 
-The \texttt{newactivity <teaching\_activity\_name> <multiplication\_factor> <course\_instance\_id> <planned\_hours> <employment\_id> <allocated\_hours>} command can add another teaching activity. The teaching activity name and multiplication factor are specified for the new teaching activity. Additionally, parameters, such as course instance id can also be specified, meaning that the activity is automatically added to the specified teaching activity. 
+The \texttt{newactivity <teaching\_activity\_name> <multiplication\_factor> <course\_instance\_id> <planned\_hours> <employment\_id> <allocated\_hours>} command can add another teaching activity. The teaching activity name and multiplication factor are specified for the new teaching activity. Additionally, parameters, such as course instance id can also be specified, meaning that the activity is automatically added to the specified teaching activity. The command also returns the allocations of the course instance afterwards, which is the display of the course instance and the allocation of the affected teacher that the fourth operation requires. The same list can be printed at any time with the command \texttt{listalloc <course\_instance\_id>}.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -534,7 +536,7 @@ The transaction boundary is placed in the controller than in integration layer w
 \subsection{Row lock using \texttt{SELECT ... FOR UPDATE}}
 % Is SELECT FOR UPDATE used in SQL statements participating in a transaction which reads a value from the database, calculates an update of the value, and stores the updated value in the database?
 
-For locking rows of a table, \texttt{SELECT ... FOR NO KEY UPDATE ON <table\_name>} is used. Locking a row of a table can avoid other transactions from reading or writing the same row. In the application, the clause \texttt{FOR NO KEY UPDATE} is chosen instead of \texttt{FOR UPDATE} in both locking reads. Even though both of them fulfill the locking functionality and prevent the lost update, \texttt{FOR UPDATE} acquires a stronger row-level lock than \texttt{FOR NO KEY UPDATE}. In particular, \texttt{FOR UPDATE} conflicts with \texttt{FOR KEY SHARE} locks, which are commonly acquired during foreign key checks. In contrast, \texttt{FOR NO KEY UPDATE} is compatible with \texttt{FOR KEY SHARE}, allowing concurrent transactions to insert rows referencing the locked row, assuming that its key values are not modified.
+For locking rows of a table, \texttt{SELECT ... FOR NO KEY UPDATE OF <table\_name>} is used. Locking a row of a table prevents other transactions from writing the same row, or from acquiring a conflicting lock on it. In the application, the clause \texttt{FOR NO KEY UPDATE} is chosen instead of \texttt{FOR UPDATE} in both locking reads. Even though both of them fulfill the locking functionality and prevent the lost update, \texttt{FOR UPDATE} acquires a stronger row-level lock than \texttt{FOR NO KEY UPDATE}. In particular, \texttt{FOR UPDATE} conflicts with \texttt{FOR KEY SHARE} locks, which are commonly acquired during foreign key checks. In contrast, \texttt{FOR NO KEY UPDATE} is compatible with \texttt{FOR KEY SHARE}, allowing concurrent transactions to insert rows referencing the locked row, assuming that its key values are not modified.
 
 Since the program inserts a \texttt{planned\_activity} into a course instance after adding a new teaching activity, a stronger lock would mean that one transaction that modifies the number of registered student blocks another transaction that adds another teaching activity to the same course instance, which doesn't produce any benefit.
 
@@ -543,7 +545,7 @@ Additionally, locks has also its limitations. For instance, a lock cannot preven
 \subsection{Evaluation of the requirements}
 % Does the program meet all requirements mentioned in the task for computing teaching cost, updating instance, alloacting deallocating teaching loads and adding a new teaching activity.
 
-All 4 required operations are implemented and executed against the database with the data from scaled up database in Project Task 2. The autocommit is turned off and the controller commits when an operation has succeeded or rollbacks if any statement fails. The locks are placed in read statement whenever a read-modify-write pattern is found, in order to avoid lost-update anomaly. 
+All 4 required operations are implemented and executed against the database with the data from scaled up database in Project Task 2. The autocommit is turned off and the controller commits when an operation has succeeded or rollbacks if any statement fails. The locks are placed in read statement whenever a read-modify-write pattern is found, in order to avoid lost-update anomaly. Additionally, the demonstrations that the third and the fourth operation require are shown in the sample run, with one allocation, one deallocation, one refused allocation that exceeds the limit, and the Exercise activity that is created, planned and allocated within one single transaction.
 
 Additionally, the 4 course instance policy is also enforced in the program. By having an another check in the program, if the number of allocated course instances to a teacher in a particular academic period is going to exceed 4, the operation is failed with an exception message.
 
@@ -572,9 +574,9 @@ Furthermore, it could be argued that the exception messages which are built in \
 
 \subsection{Understandability of the code}
 
-The code is understandable in multiple ways. Each class and each method has only one single responsibility. Each method is kept as short as possible, ideally under 10 lines of code, but some may still exceed for more complex operations. Additionally, the SQL statements are written in Java text blocks instead of concatenated strings, which means that it resembles a SQL script. The columns of a result set are read by name instead of by index, so a change of the column order in a query cannot silently shift the values.
+The code is understandable in multiple ways. Each class and each method has only one single responsibility. Each method is kept as short as the operation allows, where most of them are around 10 lines of code. Additionally, the SQL statements are written in Java text blocks instead of concatenated strings, which means that it resembles a SQL script. The columns of a result set are read by name instead of by index, so a change of the column order in a query cannot silently shift the values.
 
-However, the only part that is harder to read compared to the rest is the method \texttt{addTeachingActivity} which takes 6 arguments with 3 primitive numbers.
+However, there are 2 parts that are harder to read compared to the rest. The method \texttt{addTeachingActivity} takes 6 arguments with 3 primitive numbers, where the meaning of a call depends on the order of the arguments. Additionally, the method \texttt{handleCmds} in the View layer is a single switch statement of around 75 lines, since it contains one case for every command.
 
 \subsection{Avoiding duplicated code}
 
