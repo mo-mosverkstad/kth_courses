@@ -1,0 +1,37 @@
+{
+  "version": "1.0.0",
+  "module": "true",
+  "scripts": {
+    "test": "vitest",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview"
+  },
+  "dependencies": {
+    "firebase": "latest",
+    "mobx": "latest",
+    "mobx-react-lite": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-router-dom": "latest",
+    "vue": "latest",
+    "vue-router": "latest"
+  },
+  "devDependencies": {
+    "@babel/core": "latest",
+    "@iprog/test": "^0.0.70",
+    "@testing-library/jest-dom": "latest",
+    "@testing-library/react": "latest",
+    "@testing-library/vue": "latest",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-vue": "latest",
+    "babel-plugin-module-resolver": "latest",
+    "happy-dom": "latest",
+    "react-test-renderer": "latest",
+    "typescript": "^7.0.2",
+    "vite-plugin-virtual-html": "latest",
+    "vitest": "latest"
+  },
+  "private": true
+}

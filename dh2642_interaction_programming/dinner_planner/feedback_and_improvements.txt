@@ -1,0 +1,39 @@
+Think-aloud User Test - DinnerPlanner
+
+The think-aloud testing was conducted with 2 users outside of the course without prior knowledge about the functionality and purpose of the dinner planner application. By giving the user opportunity to explore and interact with the application without any pre-explanation, rather letting them interact with the application's functionality. By observing the comments, several functionalities can be added.
+
+User Feedback
+
+The first user told that the visual appearance of the application "looks too plain". Particularly, the application lacked colors and visual styling, but merely a default browser interface. Above all, he commented that the food images and their corresponding titles were not sufficiently separated, which makes reading the dishes cumbersome. Also, he states that it is difficult to determine which title belonged to which image. Additionally, the sidebar was considered too wide, which was said to take up unnecessary space from the search results. In terms of navigation, it is rather difficult to distinguish the main page from the subpages (dish details and summary) without any visual indicators showing which page was currently displayed.
+
+The second user gave similar comment about the plain-looking application appearance with a default browser interface. He particularly commented on the search interaction that pressing enter on the keyboard when typing in the search field does not initate a search. Instead, he had to click on the "Search!" button instead. Additionally, adding dishes was a quite cumbersome experience, since after clicking the button "Add to menu" on a dish details page, the application navigated back to the search page, which turned out to be annoying, considering that he would like to read the ingredience description list afterwards. 
+
+Implemented Improvements
+
+Based on the feedback, the following changes were implemented within the existing Views and Presenters, without introducing new Views or Presenters.
+
+1. Visual appearance and information grouping: The problem is that the application looked too plain with search images and titles being difficult to associate and tell apart. This can be improved by introducing a custom-defined consistent style in the application
+The changes include:
+- White cards with borders, rounded corners and shadows
+- Mostly light blue accent colour, outlined buttons that fill with colour on hover, dark blue remove buttons
+- Consistent typography and deliberate small uppercase labels for dish types and table headers
+- Search results as individual "cards", with uniformly image sizes and bold titles underneath
+- Hover effects and pointer cursors to show that search result cards are clickable
+- The summary displayed as a card instead of using the previous debug border
+
+2. Navigation: The navigation problem addresses that the user could not easily distinguish between main page (dish-searching page) and the subpages (dish detail description, summary pages). To solve this, each page now starts with a heading and breadcrumb indicating the user's current location in the application. The current page is highlighted in dark blue, while the page heading uses a gradient title with a short underline.
+The breadcrumb can be written as "You are here: Search" for searching dishes, which tells the user that the page is a dish-searching page. Navigation remains available through the existing "Back" and "Cancel" buttons. For summary, a large card that cover the whole main content is shown, to indicate that it is a summary and not concerning the dishes. 
+
+3. Sidebar layout: The problem is that the sidebar occupies too much horizontal space. To solve this, the width is reduced from original 360px to 280px. The main content now uses the remaining available space, while the dish type is displayed in a smaller, grey font.
+
+4. Search field keyboard interaction: The problem is that pressing Enter in the search field did not initiate a search. To address this problem, a keyboard event handler was added to the search input, which calls the same props.submit() function.
+
+5. Adding dishes to the menu: The problem is that adding a dish caused an unexpected navigation back to the search page. To solve this issue, the navigation after adding a dish was removed. The user now remains on the dish details page after clicking "Add to menu". Additionally, the button becomes disabled immediately after the dish has been added, providing visual feedback that the add operation has been completed successfully. The user could also see that the added dish also appears in the sidebar.
+
+Test compatibility note: This change causes the TW3.3.2 test, "DetailsView dish adding button navigates to 'search' (home)", to fail because the test expects the previous navigation behaviour.
+
+
+Commits:
+Last commit before user evaluation improvements: https://gits-15.sys.kth.se/iprog-students/mowang-ht26-web/tree/964b983e531883818bd6e1f0025a55dbb504299f
+Commit containing user evaluation improvements: 
+https://gits-15.sys.kth.se/iprog-students/mowang-ht26-web/tree/87566c55ecdb4a661b0c5d5d06e6b8de5e112265

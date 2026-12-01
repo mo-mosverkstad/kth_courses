@@ -1,0 +1,355 @@
+:root {
+    --primary: #25a8e8;
+    --primary-dark: #168fd0;
+    --secondary1: #16dbe3;
+    --accent-dark: #0b4f7c;
+    --secondary2-violet: #7c3aed;
+
+    --text: #333;
+    --text-dark: #222;
+    --text-muted: #666;
+
+    --border: #e7eef4;
+
+    --shadow: 0 8px 30px rgba(29, 119, 166, 0.08);
+    --shadow-hover: 0 14px 35px rgba(29, 119, 166, 0.14);
+
+    --radius: 4px;
+    --radius-lg: 10px;
+
+    --accent-gradient: linear-gradient(90deg, var(--primary), var(--secondary1));
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    background: #ffffff;
+}
+
+h1, h2 {
+    margin-top: 0;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--text);
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--accent-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+button {
+    margin: 0.2rem;
+    padding: 0.35rem 0.97rem;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius);
+    background: #ffffff;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 0.83rem;
+    font-weight: 600;
+    box-shadow: 0 5px 14px rgba(37, 168, 232, 0.08);
+}
+
+button:hover:not(:disabled) {
+    color: #ffffff;
+    background: var(--primary);
+    box-shadow: 0 8px 18px rgba(37, 168, 232, 0.2);
+}
+
+button:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+}
+
+input, select {
+    margin: 0.2rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid #dfe9ef;
+    border-radius: var(--radius);
+    background: #ffffff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 168, 232, 0.1);
+}
+
+/* A debug class, used to separate components graphically during development */
+.debug {
+    border-style:solid;
+}
+
+.quantity {
+    text-align: right;
+}
+
+/* Sidebar styles */
+.sidebar {
+    padding: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border-right: 1px solid var(--border);
+    box-shadow: 3px 0 18px rgba(32, 110, 150, 0.04);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* dish name column takes the remaining width (report 3c) */
+.sidebar table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.sidebar .removeButtonCell { width: 26px; }
+.sidebar .dishNameCell { width: auto; overflow-wrap: anywhere; }
+.sidebar .dishPriceCell { width: 50px; }
+
+/* dish type: smaller, grey, uppercase label (report 3c/3d) */
+.sidebar .dishTypeCell {
+    width: 58px;
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.sidebar button {
+    margin: 2px;
+    padding: 2px 6px;
+    font-size: 11px;
+    box-shadow: none;
+}
+
+.sidebar td button {
+    border-color: var(--accent-dark);
+    color: var(--accent-dark);
+    box-shadow: none;
+}
+
+.sidebar td button:hover {
+    background: var(--accent-dark);
+    color: #ffffff;
+}
+
+/* Pageheader styles */
+
+.pageHeader {
+    margin: 0 0 1.5rem 0;
+}
+
+.pageHeader h2 {
+    margin: 0.2rem 0 0;
+    font-size: clamp(1.6rem, 0.97rem + 1.6vw, 2.2rem);
+    font-weight: 700;
+    color: var(--primary-dark);
+    background-image: linear-gradient(100deg, var(--primary) 0%, var(--secondary2-violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    padding-bottom: 0.08em;
+}
+
+/* short gradient underline below the heading */
+.pageHeader h2::after {
+    content: "";
+    display: block;
+    width: 56px;
+    height: 3px;
+    margin-top: 0.8rem;
+    border-radius: 10px;
+    background: var(--accent-gradient);
+}
+
+.breadcrumb {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.breadcrumb b {
+    color: var(--accent-dark);
+}
+
+/* Searchresult style definition */
+
+.searchResult {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 200px;
+    margin: 0.6rem;
+    overflow: hidden;
+    vertical-align: top;
+    text-align: left;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    cursor: pointer; /* shows the card is clickable (report 3b) */
+}
+
+.searchResult:hover {
+    border-color: #d5e8f3;
+    box-shadow: var(--shadow-hover);
+}
+
+.searchResult:hover::before {
+    opacity: 1;
+}
+
+.searchResult img {
+    display: block;
+    width: 100%;
+    height: 130px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.searchResult div {
+    padding: 0.8rem 1rem 1rem;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* the info icon in the top right corner of a card opens the dish details,
+   while a click on the card itself adds the dish to the menu */
+.searchResultInfo {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    z-index: 1;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+}
+
+.searchResultInfo:hover {
+    background: #ffffff;
+    border-color: #d5e8f3;
+    box-shadow: var(--shadow-hover);
+}
+
+/* ---------- Details page ---------- */
+
+.mainContent {
+    padding: 1rem 1.3rem;
+}
+
+.mainContent h1 {
+    margin: 1.5rem 0 1rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.mainContent img {
+    max-width: 100%;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+/* the loading spinner (SuspenseView) is shown without a frame */
+img[alt="Loading..."],
+.mainContent img[alt="Loading..."] {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* search result images are clipped by the card instead */
+.mainContent .searchResult img {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.mainContent ul,
+.mainContent ol {
+    padding-left: 0.97rem;
+}
+
+/* cooking steps, one list item per step */
+.mainContent ol li {
+    margin-bottom: 0.4rem;
+    line-height: 1.45;
+}
+
+/*  Summary page */
+
+.mainContent .debug {
+    padding: 1.7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+.mainContent table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.mainContent th {
+    padding: 0.6rem 0.5rem;
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 2px solid var(--primary);
+}
+
+.mainContent td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.mainContent tbody tr:hover {
+    background: rgba(37, 168, 232, 0.05);
+}
+
+/* Keep the menu column fixed while the main column uses the remaining width. */
+@media (min-width: 700px) {
+    .flexParent {
+        display: flex;
+        align-items: stretch;
+        min-height: 100vh;
+    }
+
+    .sidebar {
+        box-sizing: border-box;
+        flex: 0 0 280px; /* user test: sidebar felt too wide (was 360px) */
+        width: 280px;
+        overflow-x: auto;
+    }
+
+    .mainContent {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
