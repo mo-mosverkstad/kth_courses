@@ -1,0 +1,16 @@
+Address     Code        Basic                        Line Source
+
+0x00400000  0x00300293  addi x5,x0,3                 1    addi t0, zero, 3
+0x00400004  0x00100393  addi x7,x0,1                 2    addi t2, zero, 1
+0x00400008  0x00100313  addi x6,x0,1                 5    addi t1, zero, 1
+0x0040000c  0x02628463  beq x5,x6,0x00000028         6    beq t0, t1, done
+0x00400010  0x02028263  beq x5,x0,0x00000024         7    beq t0, zero, done
+0x00400014  0x00000313  addi x6,x0,0                 9    addi t1, zero, 0
+0x00400018  0x00038863  beq x7,x0,0x00000010         12   beq t2, zero, inner_done
+0x0040001c  0x00530333  add x6,x6,x5                 13   add t1, t1, t0
+0x00400020  0xfff38393  addi x7,x7,0xffffffff        14   addi t2, t2, -1
+0x00400024  0xfe000ae3  beq x0,x0,0xfffffff4         15   beq zero, zero, inner_loop
+0x00400028  0x006003b3  add x7,x0,x6                 18   add t2, zero, t1
+0x0040002c  0xfff28293  addi x5,x5,0xffffffff        19   addi t0, t0, -1
+0x00400030  0xfc000ce3  beq x0,x0,0xffffffd8         20   beq zero, zero, outer_loop
+0x00400034  0x00000063  beq x0,x0,0x00000000         23   beq zero, zero, done
