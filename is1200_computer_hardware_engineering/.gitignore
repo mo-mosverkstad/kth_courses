@@ -1,0 +1,8 @@
+.jtag/
+QuartusProgrammerSetup.run
+.direnv
+*.o
+*.elf
+*.bin
+*.elf.txt
+

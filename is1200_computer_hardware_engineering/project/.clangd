@@ -1,0 +1,8 @@
+CompileFlags:
+  Add:
+    - "-I${path}/src"
+    - "-I${path}/lib"
+    - "--target=riscv32-unknown-elf"
+    - "-march=rv32imzicsr"
+    - "-mabi=ilp32"
+    - "-std=gnu11"

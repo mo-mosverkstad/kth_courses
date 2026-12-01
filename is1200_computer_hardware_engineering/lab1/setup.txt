@@ -1,0 +1,330 @@
+Use usbipd
+
+DTEK-V → USB → Windows → usbipd → WSL → Linux USB subsystem
+
+PS C:\WINDOWS\system32> usbipd list
+Connected:
+BUSID  VID:PID    DEVICE                                                        STATE
+1-1    09fb:6001  USB-Blaster                                                   Not shared
+1-7    5986:212b  Integrated Camera                                             Not shared
+1-9    27c6:55a4  Goodix fingerprint                                            Not shared
+1-10   8087:0026  Intel(R) Wireless Bluetooth(R)                                Not shared
+
+Persisted:
+GUID                                  DEVICE
+
+PS C:\WINDOWS\system32> usbipd list
+Connected:
+BUSID  VID:PID    DEVICE                                                        STATE
+1-1    09fb:6001  USB-Blaster                                                   Not shared
+1-7    5986:212b  Integrated Camera                                             Not shared
+1-9    27c6:55a4  Goodix fingerprint                                            Not shared
+1-10   8087:0026  Intel(R) Wireless Bluetooth(R)                                Not shared
+
+Persisted:
+GUID                                  DEVICE
+
+PS C:\WINDOWS\system32> usbipd bind --busid 1-1
+PS C:\WINDOWS\system32> usbipd list
+Connected:
+BUSID  VID:PID    DEVICE                                                        STATE
+1-1    09fb:6001  USB-Blaster                                                   Shared
+1-7    5986:212b  Integrated Camera                                             Not shared
+1-9    27c6:55a4  Goodix fingerprint                                            Not shared
+1-10   8087:0026  Intel(R) Wireless Bluetooth(R)                                Not shared
+
+Persisted:
+GUID                                  DEVICE
+
+PS C:\WINDOWS\system32> usbipd attach --wsl --busid 1-1
+usbipd: error: There is no WSL 2 distribution running; keep a command prompt to a WSL 2 distribution open to leave it running.
+PS C:\WINDOWS\system32> usbipd attach --wsl --busid 1-1
+usbipd: info: Using WSL distribution 'Ubuntu-22.04' to attach; the device will be available in all WSL 2 distributions.
+usbipd: info: Loading vhci_hcd module.
+usbipd: info: Detected networking mode 'nat'.
+usbipd: info: Using IP address 172.18.112.1 to reach the host.
+
+----
+
+
+Installing JTAG
+
+
+Yes. That is the correct file for what you're trying to do, and your concern about Windows vs. WSL is exactly the right one.
+
+The important distinction is:
+
+The .run file is currently stored on Windows if you downloaded it through your browser.
+But we will execute the Linux installer from inside WSL.
+The actual ~1.57 GB installation will then be placed in the WSL Linux filesystem, not installed into Windows.
+Your USB-Blaster is already being forwarded from Windows → WSL, so jtagd/jtagconfig can communicate with it from Linux.
+
+Intel's documentation confirms that jtagd is the Linux JTAG server and that it runs from the Linux Quartus installation. 
+I
+Intel CDRD Viewer
++1
+
+Do this step-by-step
+1. Download the file
+
+Download:
+
+QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+The 410.6 MB file you found is correct.
+
+Do not install it by double-clicking it in Windows.
+
+Let it finish downloading normally.
+
+2. Find it from WSL
+
+Your Windows Downloads folder is accessible from WSL.
+
+In your WSL terminal, run:
+
+cd /mnt/c/Users/mowan/Downloads
+
+
+Then:
+
+ls -lh
+
+
+You should see:
+
+QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+If you don't, tell me what ls shows.
+
+3. Copy it into WSL
+
+I recommend copying it into your Linux home directory rather than running the installer directly from /mnt/c.
+
+Run:
+
+cp QuartusProgrammerSetup-23.1std.0.991-linux.run ~/
+
+
+Then:
+
+cd ~
+
+
+Check:
+
+ls -lh QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+You should see approximately:
+
+410M
+
+4. Make the installer executable
+
+Run:
+
+chmod +x QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+Then:
+
+ls -l QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+You should see x permissions, something like:
+
+-rwxr-xr-x
+
+5. Run the installer inside WSL
+
+Now:
+
+./QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+This is the critical part.
+
+Because you're executing it from your WSL terminal, the Linux installer is running inside WSL.
+
+It should open an installation wizard in your WSL environment, or run an interactive installer in the terminal depending on the installer.
+
+When it asks where to install, I recommend something like:
+
+/home/mowan/intelFPGA/23.1
+
+
+or:
+
+/home/mowan/intelFPGA
+
+
+Do not choose:
+
+C:\...
+
+
+or a Windows path.
+
+How much space do you need?
+
+You mentioned:
+
+Installation size: 1.57 GB
+
+That's fine. I'd make sure WSL has at least 3–5 GB of free space before starting, just to give the installer room for temporary files.
+
+You can check with:
+
+df -h /
+
+
+If you paste the result here, I can tell you whether you have enough space.
+
+After installation
+
+The exact directory depends on what you choose during installation.
+
+For example, if you install to:
+
+/home/mowan/intelFPGA/23.1
+
+
+we should eventually find:
+
+/home/mowan/intelFPGA/23.1/qprogrammer/bin/jtagconfig
+/home/mowan/intelFPGA/23.1/qprogrammer/bin/jtagd
+
+
+Then we'll add the appropriate bin directory to your PATH.
+
+For example, your guide's:
+
+export PATH=$PATH:/path/to/the/programmer/qprogrammer/bin
+
+
+would become something along the lines of:
+
+export PATH=$PATH:$HOME/intelFPGA/23.1/qprogrammer/bin
+
+
+But don't add that yet—let's first see exactly where the installer puts the files.
+
+Then comes the really important test
+
+Once installed, we'll run:
+
+jtagconfig
+
+
+and hopefully get something resembling:
+
+1) USB-Blaster [USB-0]
+  09FBxxxx
+  ...
+
+
+That will confirm that:
+
+DTEK-V → USB-Blaster → Windows → usbipd → WSL → Intel JTAG software → FPGA
+
+is working.
+
+Intel specifically documents jtagd as the Linux JTAG server and jtagconfig as the client used to interact with the JTAG hardware. 
+I
+Intel CDRD Viewer
++1
+
+So, right now, do only this:
+
+In WSL:
+
+cd /mnt/c/Users/mowan/Downloads
+ls -lh
+
+
+If you see the .run file, then:
+
+cp QuartusProgrammerSetup-23.1std.0.991-linux.run ~/
+cd ~
+chmod +x QuartusProgrammerSetup-23.1std.0.991-linux.run
+./QuartusProgrammerSetup-23.1std.0.991-linux.run
+
+
+If the installer asks you anything you're unsure about, stop there and paste the question/options here. We can go through the installation screen by screen rather than risking installing it in the wrong place.
+
+I
+Sources
+
+
+---
+
+Installed at /home/mowan/intelFPGA/23.1std
+
+---
+
+mowan@LAPTOP-F6TB3L8I:~/intelFPGA/23.1std/qprogrammer/bin$ ./quartus_pgmw -> GUI
+
+
+Common, do these every time during boot:
+On WSL, do this:
+~/intelFPGA/23.1std/qprogrammer/bin/jtagd --user-start
+
+
+
+On Windows Powershell, do this (Administrator mode):
+PS C:\WINDOWS\system32> usbipd list
+Connected:
+BUSID  VID:PID    DEVICE                                                        STATE
+1-1    09fb:6001  USB-Blaster                                                   Shared
+1-7    5986:212b  Integrated Camera                                             Not shared
+1-9    27c6:55a4  Goodix fingerprint                                            Not shared
+1-10   8087:0026  Intel(R) Wireless Bluetooth(R)                                Not shared
+
+Persisted:
+GUID                                  DEVICE
+
+PS C:\WINDOWS\system32> usbipd attach --wsl --busid 1-1
+usbipd: info: Using WSL distribution 'Ubuntu-22.04' to attach; the device will be available in all WSL 2 distributions.
+usbipd: info: Loading vhci_hcd module.
+usbipd: info: Detected networking mode 'nat'.
+usbipd: info: Using IP address 172.18.112.1 to reach the host.
+PS C:\WINDOWS\system32>
+
+Check using WSL:
+mowan@LAPTOP-F6TB3L8I:/mnt/c/Users/mowan/OneDrive - KTH/course materials/Computer hardware engineering/lab1-files$ lsusb
+Bus 002 Device 001: ID 1d6b:0003 Linux Foundation 3.0 root hub
+Bus 001 Device 002: ID 09fb:6001 Altera Blaster
+Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub
+
+
+Now, open another window if really needed
+jtagconfig --debug
+
+and then:
+jtagconfig
+
+Should produce this output:
+1) USB-Blaster [1-1]
+  031050DD   10M50DA(.|ES)/10M50DC
+  
+If not work, detach and re-attach in Windows Powershell:
+PS C:\WINDOWS\system32> usbipd detach --busid 1-1
+PS C:\WINDOWS\system32> usbipd attach --wsl --busid 1-1
+usbipd: info: Using WSL distribution 'Ubuntu-22.04' to attach; the device will be available in all WSL 2 distributions.
+usbipd: info: Detected networking mode 'nat'.
+usbipd: info: Using IP address 172.18.112.1 to reach the host.
+
+
+And last step to burn code:
+./dtekv-run --cable "USB-Blaster [1-1]" "/mnt/c/Users/mowan/OneDrive - KTH/course materials/Computer hardware engineering/lab1-files/time4riscv/main.bin"
+NOTE: Be aware of "USB-Blaster [1-1]", use --cable since the program may transmit using USB-Blaster [1-7] as default
+
+If dtekv-run in shorthand doesn't work, use:
+mowan@LAPTOP-F6TB3L8I:~/dtekv-tools$ ./dtekv-run "/mnt/c/Users/mowan/OneDrive - KTH/course materials/Computer hardware engineering/lab1-files/time4riscv/main.bin"
+
+---
+
+export PATH=$PATH:~/intelFPGA/23.1std/qprogrammer/bin
