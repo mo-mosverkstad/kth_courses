@@ -18,6 +18,49 @@ schemas, new numbers and new distractors.
 
 ---
 
+## Lecture quizzes — tied to the slides
+
+Eight more quizzes, one per lecture deck, built slide by slide from `materials\*.pdf`. Every
+question names the slides it tests, uses the lecturer's own examples, wording and notation, and
+redoes the slides' worked examples with new numbers. Each file ends with a slide-coverage table, so
+every content slide of the deck maps to at least one question.
+
+| Lecture | File | Questions | Points | Deck |
+|---|---|---|---|---|
+| L0 + L1 | [Database Systems (with the course overview)](lecture-quiz-L1-intro-databases.md) | 22 | 11.4 | `0-intro.pdf`, `1.Intro-Databases.pdf` |
+| L2 | [The Relational Model & Relational Algebra](lecture-quiz-L2-relations.md) | 22 | 10.6 | `2.Relations.pdf` |
+| L3 | [Tuple Relational Calculus and SQL](lecture-quiz-L3-trc-sql.md) | 22 | 11.3 | `3.sql.pdf` |
+| L4 | [Functional Dependencies and Normalisation](lecture-quiz-L4-normalisation.md) | 21 | 19.75 | `4.Normalization.pdf` |
+| L5 | [Database Storage](lecture-quiz-L5-storage.md) | 22 | 19 | `5. Storage.pdf` |
+| L6 | [Transactions and Concurrency Control](lecture-quiz-L6-transactions.md) | 21 | 11.5 | `6. Transactions.pdf` |
+| L7 | [Database Indices](lecture-quiz-L7-indexing.md) | 20 | 16.5 | `7. Indexing.pdf` |
+| L8 | [Query Execution and Optimisation](lecture-quiz-L8-query-optimisation.md) | 22 | 20.5 | `8. Query Optimisation.pdf` + the two supplementary decks |
+
+**172 questions.** The L8 quiz also uses `cost_model_approaches_query_optimisation.pptx` (cited as
+CM n) and `equijoin_execution_strategies.pptx` (cited as EJ n).
+
+Things the lecture quizzes point out about the slides themselves:
+
+- **Slide slips.** Where a slide contradicts itself, the explanation says which reading to follow:
+  - L5 slide 16: "MTBF increases", but its own formula divides by the number of disks.
+  - L6 slide 28: the Balance box shows Q = 380, but its own working gives 300.
+  - L7 slide 38: d' = d + 1, but the animation uses d' + 1.
+  - L3 slide 37: the query leaves Author out of FROM.
+- **Topics a deck does not cover.** The quiz says so instead of inventing material:
+  - L4 stops at 3NF, so there are no BCNF questions.
+  - L6 has no isolation-level table or JDBC slides.
+  - L7 has no B+-tree deletion animation or multilevel-index slides.
+  - L8 has no EXPLAIN.
+- **Slide conventions.** The quizzes use the slides' own rules wherever they differ from the
+  textbooks, and the explanations name the difference:
+  - extendible hashing indexes on the most significant bits;
+  - the B+-tree has N = 3;
+  - L5's Clock hand stays on the newly loaded frame;
+  - L4 calls the single-RHS form a "canonical" cover;
+  - L4 checks 2NF per candidate key.
+
+---
+
 ## How each file is laid out
 
 ```
